@@ -1,34 +1,19 @@
 name: Normalized Edge Outcomes Processor
 
 on:
-  schedule:
-    - cron: "2-57/5 * * * *"
   workflow_dispatch:
 
-concurrency:
-  group: normalized-edge-outcomes
-  cancel-in-progress: false
-
 jobs:
-  process:
+  outcomes:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
 
     steps:
-      - name: Checkout repo
-        uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Run normalized Edge Outcomes processor
-        run: npx tsx scripts/edge-outcomes-normalized.ts
+      - name: Persist Hunter outcomes
         env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -o pipefail
+          curl --fail-with-body --silent --show-error --max-time 55 -X POST \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            https://yieldcraft.co/api/edge-outcomes |
+            jq --exit-status '.ok == true and .market_fetch_failures == 0 and (.outcomes_inserted | type == "number")'

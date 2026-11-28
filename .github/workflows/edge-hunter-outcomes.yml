@@ -10,10 +10,17 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Call Edge Hunter Outcomes
+      - name: Persist Hunter outcomes
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          curl -X GET "https://yieldcraft.co/api/edge-hunter-outcomes?secret=${{ secrets.CRON_SECRET }}"
+          set -o pipefail
+          curl --fail-with-body --silent --show-error --max-time 55 -X POST \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            https://yieldcraft.co/api/edge-outcomes |
+            jq --exit-status '.ok == true and .market_fetch_failures == 0 and (.outcomes_inserted | type == "number")'
       - name: Record suppressed Pulse outcomes
+        if: ${{ !cancelled() }}
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
