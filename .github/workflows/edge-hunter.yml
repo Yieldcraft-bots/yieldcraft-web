@@ -11,5 +11,17 @@ jobs:
 
     steps:
       - name: Call Edge Hunter
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          curl -X GET "https://yieldcraft.co/api/edge-hunter"
+          set -o pipefail
+          scan() {
+            local product="$1"
+            curl --fail --silent --show-error --max-time 20 \
+              -H "Authorization: Bearer ${CRON_SECRET}" \
+              "https://yieldcraft.co/api/edge-hunter?product=${product}" |
+              jq --exit-status --arg product "$product" '.ok == true and .product_id == $product'
+          }
+          export -f scan
+          printf '%s\n' BTC-USD ETH-USD SOL-USD XRP-USD XLM-USD |
+            xargs -n 1 -P 2 bash -o pipefail -c 'scan "$1"' _
