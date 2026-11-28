@@ -13,10 +13,3 @@ jobs:
       - name: Call Edge Hunter Outcomes
         run: |
           curl -X GET "https://yieldcraft.co/api/edge-hunter-outcomes?secret=${{ secrets.CRON_SECRET }}"
-      - name: Record suppressed Pulse outcomes
-        env:
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
-        run: |
-          curl --fail --silent --show-error --max-time 50 -X POST \
-            -H "Authorization: Bearer ${CRON_SECRET}" \
-            https://yieldcraft.co/api/strategy-outcomes
